@@ -42,7 +42,7 @@ export function runMigrations(db, dir = MIGRATIONS_DIR) {
       db.exec('COMMIT');
     } catch (error) {
       db.exec('ROLLBACK');
-      throw new Error(`Миграция ${file} не применена: ${error.message}`);
+      throw new Error(`Миграция ${file} не применена: ${error.message}`, { cause: error });
     }
 
     appliedNow.push(file);

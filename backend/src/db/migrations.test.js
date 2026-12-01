@@ -47,7 +47,10 @@ describe('неудачная миграция', () => {
   beforeEach(() => {
     // временная папка с двумя миграциями: первая хорошая, вторая с ошибкой
     dir = mkdtempSync(join(tmpdir(), 'migrations-'));
-    writeFileSync(join(dir, '001_ok.sql'), 'CREATE TABLE ok_table (id INTEGER PRIMARY KEY) STRICT;');
+    writeFileSync(
+      join(dir, '001_ok.sql'),
+      'CREATE TABLE ok_table (id INTEGER PRIMARY KEY) STRICT;',
+    );
     writeFileSync(
       join(dir, '002_broken.sql'),
       `CREATE TABLE broken_table (id INTEGER PRIMARY KEY) STRICT;

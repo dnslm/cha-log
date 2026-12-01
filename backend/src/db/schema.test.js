@@ -85,7 +85,10 @@ describe('схема: внешние ключи', () => {
     const userId = addUser(db);
     const teaId = addTea(db);
     addTasting(db, userId, teaId);
-    db.prepare('INSERT INTO tea_suggestions (user_id, name) VALUES (?, ?)').run(userId, 'Новый чай');
+    db.prepare('INSERT INTO tea_suggestions (user_id, name) VALUES (?, ?)').run(
+      userId,
+      'Новый чай',
+    );
 
     db.prepare('DELETE FROM users WHERE id = ?').run(userId);
 
@@ -146,8 +149,14 @@ describe('схема: дегустации', () => {
   });
 
   it('отклоняет температуру воды вне диапазона 0–100', () => {
-    assert.throws(() => addTasting(db, userId, teaId, { waterTempC: -1 }), /CHECK constraint failed/);
-    assert.throws(() => addTasting(db, userId, teaId, { waterTempC: 101 }), /CHECK constraint failed/);
+    assert.throws(
+      () => addTasting(db, userId, teaId, { waterTempC: -1 }),
+      /CHECK constraint failed/,
+    );
+    assert.throws(
+      () => addTasting(db, userId, teaId, { waterTempC: 101 }),
+      /CHECK constraint failed/,
+    );
   });
 
   it('отклоняет текст в числовом поле (режим STRICT)', () => {
