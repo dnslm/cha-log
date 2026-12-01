@@ -20,7 +20,11 @@ describe('запуск миграций', () => {
   it('применяет все миграции из папки по порядку', () => {
     const applied = runMigrations(db);
 
-    assert.deepEqual(applied, ['001_init.sql', '002_seed_dictionaries.sql']);
+    assert.deepEqual(applied, [
+      '001_init.sql',
+      '002_seed_dictionaries.sql',
+      '003_tea_dataset_fields.sql',
+    ]);
   });
 
   it('запоминает применённые миграции в schema_migrations', () => {
@@ -31,7 +35,11 @@ describe('запуск миграций', () => {
       .all()
       .map((row) => row.version);
 
-    assert.deepEqual(versions, ['001_init.sql', '002_seed_dictionaries.sql']);
+    assert.deepEqual(versions, [
+      '001_init.sql',
+      '002_seed_dictionaries.sql',
+      '003_tea_dataset_fields.sql',
+    ]);
   });
 
   it('при повторном запуске ничего не применяет', () => {
