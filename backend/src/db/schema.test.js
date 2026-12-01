@@ -17,6 +17,10 @@ function count(table) {
   return db.prepare(`SELECT count(*) AS n FROM ${table}`).get().n;
 }
 
+function getCategoryId(name = 'Улун') {
+  return db.prepare('SELECT id FROM categories WHERE name = ?').get(name).id;
+}
+
 describe('схема: таблицы и справочники', () => {
   it('создаёт все таблицы', () => {
     const tables = db
@@ -50,6 +54,90 @@ describe('схема: таблицы и справочники', () => {
     assert.ok(categories.includes('Улун'));
     assert.ok(categories.includes('Пуэр'));
     assert.ok(count('brew_methods') > 0);
+  });
+});
+
+describe('схема: поля датасета', () => {
+  it('добавляет в teas поля slug, name_en, oxidation_level, body и caffeine_level', () => {
+    const columns = db
+      .prepare('PRAGMA table_info(teas)')
+      .all()
+      .map((column) => column.name);
+
+    assert.ok(columns.includes('slug'));
+    assert.ok(columns.includes('name_en'));
+    assert.ok(columns.includes('oxidation_level'));
+    assert.ok(columns.includes('body'));
+    assert.ok(columns.includes('caffeine_level'));
+  });
+
+  it('требует уникальный slug, но разрешает несколько NULL', () => {
+    const categoryId = getCategoryId();
+
+    db.prepare('INSERT INTO teas (name, category_id, slug) VALUES (?, ?, ?)').run(
+      'Чай 1',
+      categoryId,
+      'same-slug',
+    );
+
+    assert.throws(
+      () =>
+        db
+          .prepare('INSERT INTO teas (name, category_id, slug) VALUES (?, ?, ?)')
+          .run('Чай 2', categoryId, 'same-slug'),
+      /UNIQUE constraint failed/,
+    );
+
+    assert.doesNotThrow(() => {
+      db.prepare('INSERT INTO teas (name, category_id) VALUES (?, ?)').run('Чай 3', categoryId);
+      db.prepare('INSERT INTO teas (name, category_id) VALUES (?, ?)').run('Чай 4', categoryId);
+    });
+  });
+
+  it('принимает допустимые значения полей датасета', () => {
+    const categoryId = getCategoryId();
+
+    assert.doesNotThrow(() => {
+      db.prepare(
+        `INSERT INTO teas
+           (name, category_id, slug, name_en, oxidation_level, body, caffeine_level)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      ).run('Тестовый чай', categoryId, 'test-tea', 'Test Tea', 0.5, 'medium', 'moderate');
+    });
+  });
+
+  it('отклоняет oxidation_level вне диапазона 0–1', () => {
+    const categoryId = getCategoryId();
+    const insert = db.prepare(
+      'INSERT INTO teas (name, category_id, oxidation_level) VALUES (?, ?, ?)',
+    );
+
+    assert.throws(() => insert.run('Чай 1', categoryId, -0.1), /CHECK constraint failed/);
+    assert.throws(() => insert.run('Чай 2', categoryId, 1.1), /CHECK constraint failed/);
+  });
+
+  it('отклоняет неверный body', () => {
+    const categoryId = getCategoryId();
+
+    assert.throws(
+      () =>
+        db
+          .prepare('INSERT INTO teas (name, category_id, body) VALUES (?, ?, ?)')
+          .run('Чай', categoryId, 'strong'),
+      /CHECK constraint failed/,
+    );
+  });
+
+  it('отклоняет неверный caffeine_level', () => {
+    const categoryId = getCategoryId();
+
+    assert.throws(
+      () =>
+        db
+          .prepare('INSERT INTO teas (name, category_id, caffeine_level) VALUES (?, ?, ?)')
+          .run('Чай', categoryId, 'extreme'),
+      /CHECK constraint failed/,
+    );
   });
 });
 
