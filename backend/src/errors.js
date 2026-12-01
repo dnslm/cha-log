@@ -14,8 +14,8 @@ export function notFoundHandler(req, res) {
 
 // обработчик ошибок
 // Express узнаёт его по четырём параметрам:
-// без параметра next он считался бы обычным обработчиком
-export function errorHandler(err, req, res, next) {
+// без четвёртого параметра он считался бы обычным обработчиком
+export function errorHandler(err, req, res, _next) {
   if (err instanceof HttpError) {
     return res.status(err.status).json({ error: err.message });
   }

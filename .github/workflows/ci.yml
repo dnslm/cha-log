@@ -35,6 +35,10 @@
            if: ${{ hashFiles('backend/package.json') != '' }}
            run: npm run lint --if-present
 
+         - name: Форматирование
+           if: ${{ hashFiles('backend/package.json') != '' }}
+           run: npm run format:check --if-present
+
          - name: Тесты
            if: ${{ hashFiles('backend/package.json') != '' }}
            run: npm test --if-present
