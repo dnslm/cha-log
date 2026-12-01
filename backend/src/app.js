@@ -1,13 +1,29 @@
 import express from 'express';
+import { errorHandler, notFoundHandler } from './errors.js';
+import { createCategoriesRouter } from './routes/categories.js';
 
-const app = express();
+// собирает приложение
+// бд передаётся снаружи:
+// сервер получает настоящую, а тесты свою в памяти
+export function createApp({ db }) {
+  if (!db) {
+    throw new Error('createApp: не передана база данных');
+  }
 
-// учит сервер читать JSON из тела запроса (пригодится для POST)
-app.use(express.json());
+  const app = express();
 
-// маршрут: GET /health
-app.get('/health', (req, res) => {
-  res.json({ status: 'ok' });
-});
+  // учит сервер читать JSON из тела запроса (пригодится для POST и PATCH)
+  app.use(express.json());
 
-export default app;
+  // маршрут: GET /health
+  app.get('/health', (req, res) => {
+    res.json({ status: 'ok' });
+  });
+
+  app.use('/api/categories', createCategoriesRouter(db));
+
+  app.use(notFoundHandler);
+  app.use(errorHandler);
+
+  return app;
+}
