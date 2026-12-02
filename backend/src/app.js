@@ -1,6 +1,7 @@
 import express from 'express';
 import { errorHandler, notFoundHandler } from './errors.js';
 import { createCategoriesRouter } from './routes/categories.js';
+import { createTeasRouter } from './routes/teas.js';
 
 // собирает приложение
 // бд передаётся снаружи:
@@ -21,6 +22,7 @@ export function createApp({ db }) {
   });
 
   app.use('/api/categories', createCategoriesRouter(db));
+  app.use('/api/teas', createTeasRouter(db));
 
   app.use(notFoundHandler);
   app.use(errorHandler);
