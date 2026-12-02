@@ -119,7 +119,7 @@ export function validateTeaRows(rows) {
   const seenSlugs = new Set();
 
   rows.forEach((row, index) => {
-    // строка 1 — заголовок CSV, поэтому данные начинаются со второй
+    // строка 1 - заголовок CSV, поэтому данные начинаются со второй
     const rowNumber = index + 2;
 
     try {

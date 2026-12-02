@@ -1,4 +1,5 @@
-// импорт каталога из backend/seeds/teas.csv: npm run seed
+// импорт каталога из backend/seeds/teas.csv:
+// npm run seed
 import { openDatabase } from './connection.js';
 import { importTeasFromFile } from './import-teas.js';
 
