@@ -21,11 +21,40 @@ export function addUser(db, { email = 'user@example.com', role = 'user' } = {}) 
   return Number(result.lastInsertRowid);
 }
 
-export function addTea(db, { name = 'Да Хун Пао', category = 'Улун' } = {}) {
+export function addRegion(
+  db,
+  { name = 'Тестовый регион', province = null, country = 'Китай' } = {},
+) {
+  const result = db
+    .prepare('INSERT INTO regions (name, province, country) VALUES (?, ?, ?)')
+    .run(name, province, country);
+  return Number(result.lastInsertRowid);
+}
+
+export function addProducer(db, { name = 'Тестовый производитель', regionId = null } = {}) {
+  const result = db
+    .prepare('INSERT INTO producers (name, region_id) VALUES (?, ?)')
+    .run(name, regionId);
+  return Number(result.lastInsertRowid);
+}
+
+export function addTea(
+  db,
+  {
+    name = 'Да Хун Пао',
+    category = 'Улун',
+    regionId = null,
+    producerId = null,
+    harvestYear = null,
+  } = {},
+) {
   const categoryId = db.prepare('SELECT id FROM categories WHERE name = ?').get(category).id;
   const result = db
-    .prepare('INSERT INTO teas (name, category_id) VALUES (?, ?)')
-    .run(name, categoryId);
+    .prepare(
+      `INSERT INTO teas (name, category_id, region_id, producer_id, harvest_year)
+       VALUES (?, ?, ?, ?, ?)`,
+    )
+    .run(name, categoryId, regionId, producerId, harvestYear);
   return Number(result.lastInsertRowid);
 }
 

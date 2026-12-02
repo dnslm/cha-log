@@ -18,5 +18,11 @@ export function openDatabase(path = process.env.DATABASE_PATH || DEFAULT_PATH) {
   // без этого ON DELETE RESTRICT и CASCADE из схемы не работали бы.
   db.exec('PRAGMA foreign_keys = ON');
 
+  // встроенный LIKE в SQLite не понимает регистр кириллицы
+  // поетому регаю casefold и сравниваю приведённые к нижнему регистру строки
+  db.function('casefold', { deterministic: true }, (value) =>
+    typeof value === 'string' ? value.toLowerCase() : value,
+  );
+
   return db;
 }
