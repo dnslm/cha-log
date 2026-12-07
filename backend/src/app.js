@@ -1,6 +1,7 @@
 import express from 'express';
 import { errorHandler, notFoundHandler } from './errors.js';
 import { createCategoriesRouter } from './routes/categories.js';
+import { createDictionariesRouter } from './routes/dictionaries.js';
 import { createTeasRouter } from './routes/teas.js';
 
 // собирает приложение
@@ -23,6 +24,7 @@ export function createApp({ db }) {
 
   app.use('/api/categories', createCategoriesRouter(db));
   app.use('/api/teas', createTeasRouter(db));
+  app.use('/api', createDictionariesRouter(db));
 
   app.use(notFoundHandler);
   app.use(errorHandler);
