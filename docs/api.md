@@ -1,6 +1,6 @@
 # REST API
 
-Сервер отдаёт JSON по адресу `http://localhost:3000`. Сейчас реализованы health-check, справочник категорий и каталог чаёв. Остальные ресурсы появятся по мере работы над этапами.
+Сервер отдаёт JSON по адресу `http://localhost:3000`. Сейчас реализованы health-check, категории, каталог чаёв и справочники регионов, производителей и способов заварки. Остальные ресурсы появятся по мере работы над этапами.
 
 ## Запуск
 
@@ -202,6 +202,107 @@ curl -i http://localhost:3000/api/teas/1
 { "error": "Некорректный идентификатор" }
 ```
 
+## Справочники
+
+Регионы, производители и способы заварки отдаются простыми списками. Все три отсортированы по названию без учёта регистра: `casefold(name)`, затем `id`. Справочники нужны для фильтров каталога и форм дегустаций.
+
+### `GET /api/regions`
+
+Возвращает все регионы
+
+```bash
+curl -i http://localhost:3000/api/regions
+```
+
+Ответ `200`:
+
+```json
+[
+  {
+    "id": 1,
+    "name": "Алишань",
+    "province": null,
+    "country": "Тайвань"
+  },
+  {
+    "id": 2,
+    "name": "Аньхой",
+    "province": null,
+    "country": "Китай"
+  }
+]
+```
+
+После `npm run seed` в базе 34 региона. Провинция пока не заполняется, страна берётся из импорта: «Тайвань» для Алишань, Тайвань и Дун Дин, «Китай» для остальных.
+
+### `GET /api/producers`
+
+Возвращает всех производителей. Регион вложен объектом, потому что он необязательный.
+
+```bash
+curl -i http://localhost:3000/api/producers
+```
+
+Ответ `200`:
+
+```json
+[
+  {
+    "id": 1,
+    "name": "Тестовая ферма",
+    "name_original": null,
+    "website": null,
+    "region": {
+      "id": 2,
+      "name": "Аньхой",
+      "province": null,
+      "country": "Китай"
+    }
+  },
+  {
+    "id": 2,
+    "name": "Производитель без региона",
+    "name_original": null,
+    "website": "https://example.com",
+    "region": null
+  }
+]
+```
+
+В датасете производителей нет, поэтому после импорта список пустой. Записи появятся, когда администратор заполнит справочник.
+
+### `GET /api/brew-methods`
+
+Возвращает все способы заварки.
+
+```bash
+curl -i http://localhost:3000/api/brew-methods
+```
+
+Ответ `200`:
+
+```json
+[
+  {
+    "id": 7,
+    "name": "Варка",
+    "description": null
+  },
+  {
+    "id": 1,
+    "name": "Гунфу ча, гайвань",
+    "description": null
+  },
+  {
+    "id": 3,
+    "name": "Настой, чайник",
+    "description": null
+  }
+]
+```
+
+Базовые семь способов создаются миграцией `002_seed_dictionaries.sql`.
+
 ## Проверка без браузера
 
 `curl` из Git Bash отправляет те же HTTP-запросы, что и браузер, только показывает ответ целиком.
@@ -214,7 +315,7 @@ curl -i http://localhost:3000/api/categories/1
 curl -s http://localhost:3000/api/categories
 
 # красиво отформатировать JSON (jq не установлен, используем Python)
-curl -s http://localhost:3000/api/categories | python -m json.tool
+curl -s http://localhost:3000/api/categories | python -X utf8 -m json.tool --no-ensure-ascii
 
 # проверить ошибки
 curl -i http://localhost:3000/api/categories/99999
