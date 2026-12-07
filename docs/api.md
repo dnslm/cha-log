@@ -315,7 +315,7 @@ curl -i http://localhost:3000/api/categories/1
 curl -s http://localhost:3000/api/categories
 
 # красиво отформатировать JSON (jq не установлен, используем Python)
-curl -s http://localhost:3000/api/categories | python -m json.tool
+curl -s http://localhost:3000/api/categories | python -X utf8 -m json.tool --no-ensure-ascii
 
 # проверить ошибки
 curl -i http://localhost:3000/api/categories/99999
