@@ -44,6 +44,7 @@ src/
 ├── index.js               # открытие БД и запуск сервера
 ├── errors.js              # HttpError и обработчики ошибок
 ├── validation.js          # валидация параметров
+├── auth/                  # scrypt-хеширование паролей и токены сессий
 ├── db/
 │   ├── connection.js      # openDatabase, PRAGMA foreign_keys
 │   ├── migrate.js         # CLI миграций

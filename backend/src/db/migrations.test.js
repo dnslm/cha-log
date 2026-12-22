@@ -24,6 +24,7 @@ describe('запуск миграций', () => {
       '001_init.sql',
       '002_seed_dictionaries.sql',
       '003_tea_dataset_fields.sql',
+      '004_sessions.sql',
     ]);
   });
 
@@ -39,6 +40,7 @@ describe('запуск миграций', () => {
       '001_init.sql',
       '002_seed_dictionaries.sql',
       '003_tea_dataset_fields.sql',
+      '004_sessions.sql',
     ]);
   });
 
