@@ -38,6 +38,7 @@ describe('схема: таблицы и справочники', () => {
       'producers',
       'regions',
       'schema_migrations',
+      'sessions',
       'tastings',
       'tea_suggestions',
       'teas',
@@ -197,6 +198,57 @@ describe('схема: внешние ключи', () => {
 
     const suggestion = db.prepare('SELECT created_tea_id FROM tea_suggestions').get();
     assert.equal(suggestion.created_tea_id, null);
+  });
+});
+
+describe('схема: сессии', () => {
+  it('хранит хеш токена, пользователя, срок жизни и дату создания', () => {
+    const columns = db.prepare('PRAGMA table_info(sessions)').all();
+
+    assert.deepEqual(
+      columns.map((column) => column.name),
+      ['id', 'token_hash', 'user_id', 'expires_at', 'created_at'],
+    );
+
+    const required = columns.filter((column) => !['id', 'created_at'].includes(column.name));
+    assert.ok(required.every((column) => column.notnull === 1));
+  });
+
+  it('требует уникальный token_hash', () => {
+    const userId = addUser(db);
+    const insert = db.prepare(
+      'INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)',
+    );
+    const expiresAt = '2027-01-01T00:00:00.000Z';
+
+    insert.run('same-token-hash', userId, expiresAt);
+    assert.throws(
+      () => insert.run('same-token-hash', userId, expiresAt),
+      /UNIQUE constraint failed/,
+    );
+  });
+
+  it('не даёт создать сессию для несуществующего пользователя', () => {
+    assert.throws(
+      () =>
+        db
+          .prepare('INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)')
+          .run('token-hash', 99999, '2027-01-01T00:00:00.000Z'),
+      /FOREIGN KEY constraint failed/,
+    );
+  });
+
+  it('удаляет сессии вместе с пользователем (CASCADE)', () => {
+    const userId = addUser(db);
+    db.prepare('INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)').run(
+      'token-hash',
+      userId,
+      '2027-01-01T00:00:00.000Z',
+    );
+
+    db.prepare('DELETE FROM users WHERE id = ?').run(userId);
+
+    assert.equal(count('sessions'), 0);
   });
 });
 
