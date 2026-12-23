@@ -1,10 +1,19 @@
 import { describe, it, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
+import { copyFileSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { openDatabase } from './connection.js';
 import { runMigrations } from './migrations.js';
+
+const MIGRATIONS_DIR = join(dirname(fileURLToPath(import.meta.url)), 'migrations');
+const MIGRATIONS_BEFORE_005 = [
+  '001_init.sql',
+  '002_seed_dictionaries.sql',
+  '003_tea_dataset_fields.sql',
+  '004_sessions.sql',
+];
 
 let db;
 
@@ -25,6 +34,7 @@ describe('запуск миграций', () => {
       '002_seed_dictionaries.sql',
       '003_tea_dataset_fields.sql',
       '004_sessions.sql',
+      '005_unique_display_names.sql',
     ]);
   });
 
@@ -41,6 +51,7 @@ describe('запуск миграций', () => {
       '002_seed_dictionaries.sql',
       '003_tea_dataset_fields.sql',
       '004_sessions.sql',
+      '005_unique_display_names.sql',
     ]);
   });
 
@@ -48,6 +59,56 @@ describe('запуск миграций', () => {
     runMigrations(db);
 
     assert.deepEqual(runMigrations(db), []);
+  });
+});
+
+describe('миграция уникальности display_name при существующих дублях', () => {
+  let dir;
+
+  beforeEach(() => {
+    dir = mkdtempSync(join(tmpdir(), 'migrations-005-'));
+    for (const file of MIGRATIONS_BEFORE_005) {
+      copyFileSync(join(MIGRATIONS_DIR, file), join(dir, file));
+    }
+    runMigrations(db, dir);
+  });
+
+  afterEach(() => {
+    rmSync(dir, { recursive: true, force: true });
+  });
+
+  it('не применяется, откатывается и не удаляет или не переименовывает дубли', () => {
+    const insert = db.prepare(
+      `INSERT INTO users (email, password_hash, display_name)
+       VALUES (?, 'hash', 'Чайка')`,
+    );
+    insert.run('first@example.com');
+    insert.run('second@example.com');
+
+    assert.throws(() => runMigrations(db), /005_unique_display_names\.sql/);
+
+    const users = db.prepare('SELECT email, display_name FROM users ORDER BY id').all();
+    assert.deepEqual(
+      users.map((row) => ({ ...row })),
+      [
+        { email: 'first@example.com', display_name: 'Чайка' },
+        { email: 'second@example.com', display_name: 'Чайка' },
+      ],
+    );
+
+    const versions = db
+      .prepare('SELECT version FROM schema_migrations ORDER BY version')
+      .all()
+      .map((row) => row.version);
+    assert.deepEqual(versions, MIGRATIONS_BEFORE_005);
+
+    const index = db
+      .prepare(
+        `SELECT name FROM sqlite_master
+         WHERE type = 'index' AND name = 'idx_users_display_name'`,
+      )
+      .get();
+    assert.equal(index, undefined);
   });
 });
 

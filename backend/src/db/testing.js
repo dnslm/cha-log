@@ -11,13 +11,20 @@ export function createTestDb() {
   return db;
 }
 
-export function addUser(db, { email = 'user@example.com', role = 'user' } = {}) {
+export function addUser(
+  db,
+  {
+    email = 'user@example.com',
+    role = 'user',
+    displayName = `Тестовый пользователь ${email}`,
+  } = {},
+) {
   const result = db
     .prepare(
       `INSERT INTO users (email, password_hash, display_name, role)
-       VALUES (?, 'hash', 'Тестовый пользователь', ?)`,
+       VALUES (?, 'hash', ?, ?)`,
     )
-    .run(email, role);
+    .run(email, displayName, role);
   return Number(result.lastInsertRowid);
 }
 

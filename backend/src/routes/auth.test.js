@@ -184,6 +184,45 @@ describe('POST /api/auth/register', () => {
     assert.equal(db.prepare('SELECT count(*) AS count FROM sessions').get().count, 1);
   });
 
+  it('отклоняет дубль display_name после trim с 409 и не создаёт вторую сессию', async () => {
+    const first = await register({
+      email: 'first@example.com',
+      display_name: '  Чайка  ',
+    });
+    assert.equal(first.status, 201);
+    assert.equal(first.body.display_name, 'Чайка');
+
+    const second = await register({
+      email: 'second@example.com',
+      display_name: 'Чайка',
+    });
+
+    assert.equal(second.status, 409);
+    assert.deepEqual(second.body, { error: 'Отображаемое имя уже занято' });
+    assert.equal(second.setCookies.length, 0);
+    assert.equal(db.prepare('SELECT count(*) AS count FROM users').get().count, 1);
+    assert.equal(db.prepare('SELECT count(*) AS count FROM sessions').get().count, 1);
+  });
+
+  it('разрешает ники, различающиеся регистром, Unicode-нормализацией и эмодзи', async () => {
+    const names = [
+      ['case-lower@example.com', 'чайка'],
+      ['case-upper@example.com', 'ЧАЙКА'],
+      ['nfc@example.com', 'й'],
+      ['nfd@example.com', 'и\u0306'],
+      ['emoji@example.com', '🍵'],
+      ['kaomoji@example.com', '(￣▽￣)ノ'],
+    ];
+
+    for (const [email, displayName] of names) {
+      const response = await register({ email, display_name: displayName });
+      assert.equal(response.status, 201, displayName);
+      assert.equal(response.body.display_name, displayName);
+    }
+
+    assert.equal(db.prepare('SELECT count(*) AS count FROM users').get().count, names.length);
+  });
+
   it('возвращает 400 для невалидных полей и ничего не пишет в БД', async () => {
     const cases = [
       [{ email: 'not-an-email' }, 'Некорректный email'],

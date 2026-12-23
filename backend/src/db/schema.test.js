@@ -259,6 +259,19 @@ describe('схема: пользователи', () => {
     assert.throws(() => addUser(db, { email: 'tea@example.com' }), /UNIQUE constraint failed/);
   });
 
+  it('требует уникальный display_name, но различает регистр и Unicode-нормализацию', () => {
+    addUser(db, { email: 'first@example.com', displayName: 'Чайка' });
+
+    assert.throws(
+      () => addUser(db, { email: 'second@example.com', displayName: 'Чайка' }),
+      /UNIQUE constraint failed: users\.display_name/,
+    );
+
+    assert.doesNotThrow(() => addUser(db, { email: 'second@example.com', displayName: 'чайка' }));
+    assert.doesNotThrow(() => addUser(db, { email: 'nfc@example.com', displayName: 'й' }));
+    assert.doesNotThrow(() => addUser(db, { email: 'nfd@example.com', displayName: 'и\u0306' }));
+  });
+
   it('допускает только роли user и admin', () => {
     assert.doesNotThrow(() => addUser(db, { email: 'a@example.com', role: 'admin' }));
     assert.throws(

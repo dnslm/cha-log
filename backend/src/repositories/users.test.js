@@ -84,6 +84,44 @@ describe('репозиторий пользователей', () => {
     assert.equal(count, 1);
   });
 
+  it('не допускает дубль display_name, но различает регистр и Unicode-нормализацию', () => {
+    createUser(db, {
+      email: 'first@example.com',
+      passwordHash: 'hash',
+      displayName: 'Чайка',
+    });
+
+    assert.throws(
+      () =>
+        createUser(db, {
+          email: 'second@example.com',
+          passwordHash: 'hash',
+          displayName: 'Чайка',
+        }),
+      (error) =>
+        error.errcode === 2067 &&
+        error.message.includes('UNIQUE constraint failed: users.display_name'),
+    );
+
+    assert.doesNotThrow(() =>
+      createUser(db, {
+        email: 'second@example.com',
+        passwordHash: 'hash',
+        displayName: 'чайка',
+      }),
+    );
+    assert.doesNotThrow(() =>
+      createUser(db, { email: 'nfc@example.com', passwordHash: 'hash', displayName: 'й' }),
+    );
+    assert.doesNotThrow(() =>
+      createUser(db, {
+        email: 'nfd@example.com',
+        passwordHash: 'hash',
+        displayName: 'и\u0306',
+      }),
+    );
+  });
+
   it('позволяет явно создать администратора', () => {
     const admin = createUser(db, {
       email: 'admin@example.com',

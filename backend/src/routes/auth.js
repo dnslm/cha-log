@@ -13,8 +13,27 @@ import { createSessionToken, hashSessionToken } from '../auth/session-tokens.js'
 import { createSession, deleteSessionByTokenHash } from '../repositories/sessions.js';
 import { createUser, findUserByEmail, getUserById } from '../repositories/users.js';
 
-// SQLITE_CONSTRAINT_UNIQUE: в users уникален только email
+// SQLITE_CONSTRAINT_UNIQUE: в users уникальны email и display_name
 const SQLITE_CONSTRAINT_UNIQUE = 2067;
+
+// различаем конфликты по тексту ограничения SQLite: users.email или users.display_name
+function mapUniqueConstraintError(error) {
+  if (error?.errcode !== SQLITE_CONSTRAINT_UNIQUE) {
+    return undefined;
+  }
+
+  const message = error.message ?? '';
+
+  if (message.includes('users.email')) {
+    return new HttpError(409, 'Email уже зарегистрирован');
+  }
+
+  if (message.includes('users.display_name')) {
+    return new HttpError(409, 'Отображаемое имя уже занято');
+  }
+
+  return undefined;
+}
 
 // валидный scrypt-хеш для проверки пароля, когда email не найден
 // вход платит за scrypt одинаково и не выдаёт существование аккаунта по времени ответа
@@ -53,12 +72,7 @@ export function createAuthRouter(
       db.exec('COMMIT');
     } catch (error) {
       db.exec('ROLLBACK');
-
-      if (error?.errcode === SQLITE_CONSTRAINT_UNIQUE) {
-        throw new HttpError(409, 'Email уже зарегистрирован');
-      }
-
-      throw error;
+      throw mapUniqueConstraintError(error) ?? error;
     }
 
     setSessionCookie(res, token, cookieOptions);
