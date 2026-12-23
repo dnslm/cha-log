@@ -1,5 +1,6 @@
 import express from 'express';
 import { errorHandler, notFoundHandler } from './errors.js';
+import { createAuthRouter } from './routes/auth.js';
 import { createCategoriesRouter } from './routes/categories.js';
 import { createDictionariesRouter } from './routes/dictionaries.js';
 import { createTeasRouter } from './routes/teas.js';
@@ -7,7 +8,8 @@ import { createTeasRouter } from './routes/teas.js';
 // собирает приложение
 // бд передаётся снаружи:
 // сервер получает настоящую, а тесты свою в памяти
-export function createApp({ db }) {
+// secureCookies по умолчанию включается в production; тесты могут передать явно
+export function createApp({ db, secureCookies = process.env.NODE_ENV === 'production' } = {}) {
   if (!db) {
     throw new Error('createApp: не передана база данных');
   }
@@ -22,6 +24,7 @@ export function createApp({ db }) {
     res.json({ status: 'ok' });
   });
 
+  app.use('/api', createAuthRouter(db, { secureCookies }));
   app.use('/api/categories', createCategoriesRouter(db));
   app.use('/api/teas', createTeasRouter(db));
   app.use('/api', createDictionariesRouter(db));
