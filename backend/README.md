@@ -44,7 +44,7 @@ src/
 ├── index.js               # открытие БД и запуск сервера
 ├── errors.js              # HttpError и обработчики ошибок
 ├── validation.js          # валидация параметров
-├── auth/                  # scrypt-хеширование паролей и токены сессий
+├── auth/                  # scrypt, токены и cookie сессий, проверка полей, текущий пользователь
 ├── db/
 │   ├── connection.js      # openDatabase, PRAGMA foreign_keys
 │   ├── migrate.js         # CLI миграций
@@ -58,6 +58,10 @@ src/
 ```
 
 Документация API: [../docs/api.md](../docs/api.md). Модель данных: [../docs/data-model.md](../docs/data-model.md).
+
+## Аутентификация
+
+Регистрация, вход, выход и `GET /api/me` работают по контракту из [docs/api.md](../docs/api.md#аутентификация-41). Сессия хранится в таблице `sessions`, клиент получает случайный токен только в cookie `sid` с `HttpOnly` и `SameSite=Lax`; в production (`NODE_ENV=production`) добавляется `Secure`. Согласия на обработку ПД в #41 не собираются: регистрация предназначена для локальной разработки, учебной демонстрации и вымышленных данных.
 
 ## Импорт каталога
 
