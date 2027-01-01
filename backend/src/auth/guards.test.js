@@ -155,7 +155,7 @@ describe('requireAdmin', () => {
     const response = await get('/test/admin', cookie);
 
     assert.equal(response.status, 403);
-    assert.deepEqual(response.body, { error: 'Недостаточно прав' });
+    assert.deepEqual(response.body, { error: 'Вы не админ! :(' });
     assert.equal(response.setCookies.length, 0);
     assert.equal(calls.admin, 0);
   });
