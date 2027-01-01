@@ -5,7 +5,7 @@ import { hashSessionToken } from './session-tokens.js';
 
 // возвращает публичные поля текущего пользователя по cookie sid
 // или undefined, если cookie нет, токен неизвестен, сессия истекла или пользователь удалён
-// функцию можно переиспользовать в requireAuth из #42
+// используется guard'ами requireAuth и requireAdmin из guards.js
 export function getCurrentUser(db, req, now = new Date()) {
   const token = getSessionToken(req);
 

@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { HttpError } from '../errors.js';
-import { getCurrentUser } from '../auth/current-user.js';
+import { requireAuth } from '../auth/guards.js';
 import { parseLoginBody, parseRegistrationBody } from '../auth/credentials.js';
 import { hashPassword, verifyPassword } from '../auth/passwords.js';
 import {
@@ -116,14 +116,9 @@ export function createAuthRouter(
   });
 
   // GET /api/me - публичные поля пользователя по действующей сессии
-  router.get('/me', (req, res) => {
-    const user = getCurrentUser(db, req);
-
-    if (!user) {
-      throw new HttpError(401, 'Требуется вход');
-    }
-
-    res.json(user);
+  // сессию проверяет requireAuth и при успехе кладёт пользователя в req.user
+  router.get('/me', requireAuth(db), (req, res) => {
+    res.json(req.user);
   });
 
   return router;
